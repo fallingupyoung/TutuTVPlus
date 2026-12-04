@@ -32,7 +32,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const config = await getConfig();
-  let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MoonTVPlus';
+  let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'TutuTV';
   if (storageType !== 'localstorage') {
     siteName = config.SiteConfig.SiteName;
   }
@@ -41,9 +41,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: siteName,
     description: '影视聚合',
     manifest: '/manifest.json',
-    // 供配套浏览器扩展（moontvplus-extension）识别本站部署（勿删）
+    // 供配套浏览器扩展（tututv-extension）识别本站部署（勿删）
     other: {
-      'moontvplus-site': '1',
+      'tututv-site': '1',
     },
     // iOS 添加到主屏幕：沉浸式状态栏（需配合 viewport-fit=cover + 顶部 safe-area）
     appleWebApp: {
@@ -65,7 +65,7 @@ export default async function RootLayout({
 }) {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
 
-  let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MoonTVPlus';
+  let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'TutuTV';
   let announcement =
     process.env.ANNOUNCEMENT ||
     '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。';
@@ -396,13 +396,13 @@ export default async function RootLayout({
   return (
     <html
       lang='zh-CN'
-      data-moontvplus='1'
+      data-tututv='1'
       data-loading-style={loadingStyle}
       suppressHydrationWarning
     >
       <head>
-        {/* 配套 moontvplus-extension 识别指纹；仅本项目部署站应带此标记 */}
-        <meta name='moontvplus-site' content='1' />
+        {/* 配套 tututv-extension 识别指纹；仅本项目部署站应带此标记 */}
+        <meta name='tututv-site' content='1' />
         <meta
           name='viewport'
           content='width=device-width, initial-scale=1.0, viewport-fit=cover'

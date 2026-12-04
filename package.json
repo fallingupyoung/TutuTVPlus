@@ -1,5 +1,5 @@
 {
-  "name": "moontv",
+  "name": "tututv",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -22,7 +22,7 @@
     "init:sqlite": "node scripts/init-sqlite.js",
     "init:postgres": "node scripts/init-postgres.js",
     "init:turso": "node scripts/init-turso.js",
-    "db:reset": "rm -f .data/moontv.db .data/moontv.db-shm .data/moontv.db-wal && node scripts/init-sqlite.js",
+    "db:reset": "rm -f .data/tututv.db .data/tututv.db-shm .data/tututv.db-wal && node scripts/init-sqlite.js",
     "build:edgeone": "pnpm edgeone:build",
     "preview:edgeone": "BUILD_TARGET=edgeone EDGEONE_PAGES=1 node scripts/edgeone-local-preview.mjs",
     "deploy:edgeone": "edgeone makers deploy .edgeone",

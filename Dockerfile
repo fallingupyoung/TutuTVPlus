@@ -52,7 +52,7 @@ ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 ENV DOCKER_ENV=true
-ENV SQLITE_DB_PATH=/app/.data/moontv.db
+ENV SQLITE_DB_PATH=/app/.data/tututv.db
 ENV OFFLINE_DOWNLOAD_DIR=/data
 
 # 从构建器中复制 standalone 输出

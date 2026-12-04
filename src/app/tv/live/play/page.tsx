@@ -98,7 +98,7 @@ async function resolveLiveUrl(
           ? rawUrl
           : `/api/proxy/m3u8?url=${encodeURIComponent(
               rawUrl
-            )}&moontv-source=${encodeURIComponent(source?.key || '')}${
+            )}&tututv-source=${encodeURIComponent(source?.key || '')}${
               proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''
             }`,
     };
@@ -111,7 +111,7 @@ async function resolveLiveUrl(
   const precheckRes = await fetch(
     `/api/live/precheck?url=${encodeURIComponent(
       rawUrl
-    )}&moontv-source=${encodeURIComponent(source.key)}`,
+    )}&tututv-source=${encodeURIComponent(source.key)}`,
     { cache: 'no-store' }
   );
   if (!precheckRes.ok) throw new Error('不支持的直播流格式');
@@ -127,7 +127,7 @@ async function resolveLiveUrl(
           ? rawUrl
           : `/api/proxy/m3u8?url=${encodeURIComponent(
               rawUrl
-            )}&moontv-source=${encodeURIComponent(source.key)}${
+            )}&tututv-source=${encodeURIComponent(source.key)}${
               proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''
             }`,
     };
@@ -365,7 +365,7 @@ function TVLivePlayClient() {
       await fetch(
         `/api/live/precheck?url=${encodeURIComponent(
           next.url
-        )}&moontv-source=${encodeURIComponent(source.key)}`,
+        )}&tututv-source=${encodeURIComponent(source.key)}`,
         { cache: 'no-store' }
       );
     } catch {

@@ -893,7 +893,7 @@ function PlayPageClient() {
     supportsNativeHls &&
     netdiskHlsPlaybackMode === 'native';
 
-  /** 私人影库/网盘类源：配合 moontvplus-extension 跨域媒体模块，供 Anime4K 等读帧 */
+  /** 私人影库/网盘类源：配合 tututv-extension 跨域媒体模块，供 Anime4K 等读帧 */
   const needsPrivateSourceCrossOrigin = (source?: string | null) => {
     if (!source) return false;
     return (
@@ -910,7 +910,7 @@ function PlayPageClient() {
     source?: string | null
   ) => {
     if (!video) return;
-    // 私人影库/网盘类直链先乐观 CORS 模式加载：配「moontvplus 扩展」注入 ACAO，
+    // 私人影库/网盘类直链先乐观 CORS 模式加载：配「tututv 扩展」注入 ACAO，
     // Anime4K 才能读帧超分。单文件直链（openlist file）/网盘挂载原生 HLS 也先试
     // CORS，无 ACAO 的 CDN 首次播放 error 时一次性回退 no-cors（见 error 处理器）。
     if (
@@ -2075,7 +2075,7 @@ function PlayPageClient() {
   const currentXiaoyaUrlRef = useRef<string>(''); // 当前xiaoya原始URL（用于刷新）
   const videoMediaTypeRef = useRef<'hls' | 'file' | ''>(''); // 播放链接媒体类型（openlist 探测后注入，用于单文件直连分流）
   // 当前视频是否已因 CORS 失败回退 no-cors（无扩展注入 ACAO 的 CDN 直链）。
-  // 先乐观设置 crossOrigin（配 moontvplus-extension 注入 ACAO 供 Anime4K 读帧），
+  // 先乐观设置 crossOrigin（配 tututv-extension 注入 ACAO 供 Anime4K 读帧），
   // 首次播放 error 时一次性回退，之后不再恢复 crossOrigin。切集/换源时重置。
   const mediaCorsFallbackRef = useRef(false);
   const isInitialLoadRef = useRef(true); // 标记是否为首次加载
@@ -4031,7 +4031,7 @@ function PlayPageClient() {
   ): Promise<{ hasLocal: boolean; dirHandle?: FileSystemDirectoryHandle }> => {
     try {
       // 从 IndexedDB 读取目录句柄
-      const dbName = 'MoonTVPlus';
+      const dbName = 'TutuTV';
       const storeName = 'dirHandles';
 
       return new Promise((resolve) => {
@@ -5093,7 +5093,7 @@ function PlayPageClient() {
     (video as any).playsInline = true;
     (video as any).webkitPlaysInline = true;
 
-    // openlist/emby/xiaoya/netdisk：CORS 模式加载，需配套「moontvplus 扩展」注入 ACAO 后 Anime4K 才能读帧
+    // openlist/emby/xiaoya/netdisk：CORS 模式加载，需配套「tututv 扩展」注入 ACAO 后 Anime4K 才能读帧
     applyVideoCrossOrigin(video, currentSourceRef.current);
   };
 
@@ -8434,7 +8434,7 @@ function PlayPageClient() {
             playsInline: true,
             'webkit-playsinline': 'true',
             referrerpolicy: 'no-referrer',
-            // 私人影库/网盘直链：配合同级 moontvplus-extension 注入 ACAO，供 Anime4K 读帧。
+            // 私人影库/网盘直链：配合同级 tututv-extension 注入 ACAO，供 Anime4K 读帧。
             // 单文件直链（mediaType=file）与网盘挂载原生 HLS 也先乐观 CORS，
             // 无 ACAO 的 CDN 首次播放 error 时一次性回退 no-cors（见 error 处理器）。
             ...(needsPrivateSourceCrossOrigin(currentSourceRef.current) &&
@@ -11955,8 +11955,8 @@ function PlayPageClient() {
                             e.preventDefault();
                             // 获取当前浏览器URL去除域名部分，并去除开头的/
                             const currentPath = (window.location.pathname + window.location.search).replace(/^\//, '');
-                            // 打开moontvplus协议
-                            window.open(`moontvplus://${currentPath}`, '_blank');
+                            // 打开tututv协议
+                            window.open(`tututv://${currentPath}`, '_blank');
                           }}
                           className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-blue-600 dark:border-blue-700 flex-shrink-0'
                           title='App打开'
@@ -11985,7 +11985,7 @@ function PlayPageClient() {
                           onClick={(e) => {
                             e.preventDefault();
                             const currentPath = (window.location.pathname + window.location.search).replace(/^\//, '');
-                            window.open(`moontvpluspc://${currentPath}`, '_blank');
+                            window.open(`tututvpc://${currentPath}`, '_blank');
                           }}
                           className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-emerald-500 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-emerald-600 dark:border-emerald-700 flex-shrink-0'
                           title='PC Client打开'

@@ -1,4 +1,4 @@
-const HUB_KEY = '__moonTvRemoteHub';
+const HUB_KEY = '__tutuTvRemoteHub';
 
 function getGlobalHub() {
   if (!globalThis[HUB_KEY]) {

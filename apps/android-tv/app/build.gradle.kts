@@ -9,7 +9,7 @@ fun propOrEnv(propName: String, envName: String, defaultValue: String): String {
 }
 
 val rawBaseUrl = propOrEnv("BASE_URL", "BASE_URL", "http://192.168.1.10:3000")
-val appDisplayName = propOrEnv("APP_NAME", "APP_NAME", "MoonTVPlus TV")
+val appDisplayName = propOrEnv("APP_NAME", "APP_NAME", "TutuTV")
 val versionNameValue = propOrEnv("VERSION_NAME", "VERSION_NAME", "1.0.0")
 val versionCodeValue = propOrEnv("VERSION_CODE", "VERSION_CODE", "1").toIntOrNull() ?: 1
 val minSdkValue = propOrEnv("MIN_SDK", "MIN_SDK", "23").toIntOrNull() ?: 23
@@ -27,11 +27,11 @@ fun escapeXmlString(value: String): String = value
     .replace("\"", "\\\"")
 
 android {
-    namespace = "com.moontvplus.tv"
+    namespace = "com.tututv.tv"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.moontvplus.tv"
+        applicationId = "com.tututv.tv"
         minSdk = minSdkValue
         targetSdk = 35
         versionCode = versionCodeValue

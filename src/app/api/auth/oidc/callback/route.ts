@@ -41,9 +41,9 @@ async function generateSignature(
 function getDeviceInfo(userAgent: string): string {
   const ua = userAgent.toLowerCase();
 
-  // 检查是否为 MoonTVPlus APP
-  if (ua.includes('moontvplus')) {
-    return 'MoonTVPlus APP';
+  // 检查是否为 TutuTV APP
+  if (ua.includes('tututv')) {
+    return 'TutuTV APP';
   }
 
   // 检查是否为 OrionTV

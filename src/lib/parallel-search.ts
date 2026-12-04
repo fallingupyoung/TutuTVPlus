@@ -91,7 +91,7 @@ export async function callParallelSearch(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
-    'User-Agent': 'MoonTVPlus/0.1.0',
+    'User-Agent': 'TutuTV/0.1.0',
   };
   let nextId = 0;
   let mcpSession: string | null = null;
@@ -128,7 +128,7 @@ export async function callParallelSearch(
     const initialized = await rpc('initialize', {
       protocolVersion: '2025-03-26',
       capabilities: {},
-      clientInfo: { name: 'MoonTVPlus', version: '0.1.0' },
+      clientInfo: { name: 'TutuTV', version: '0.1.0' },
     });
     if (
       typeof initialized.protocolVersion !== 'string' ||

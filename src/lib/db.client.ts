@@ -104,7 +104,7 @@ interface UserCacheStore {
 }
 
 // ---- 常量 ----
-const PLAY_RECORDS_KEY = 'moontv_play_records';
+const PLAY_RECORDS_KEY = 'tututv_play_records';
 export const SAVE_LIVE_PLAY_RECORDS_KEY = 'saveLivePlayRecords';
 export const LIVE_AUTO_SPEED_TEST_KEY = 'liveAutoSpeedTest';
 
@@ -124,19 +124,19 @@ export function isLiveAutoSpeedTestEnabled(): boolean {
   );
 }
 
-const FAVORITES_KEY = 'moontv_favorites';
-const MANGA_SHELF_KEY = 'moontv_manga_shelf';
-const MANGA_HISTORY_KEY = 'moontv_manga_history';
+const FAVORITES_KEY = 'tututv_favorites';
+const MANGA_SHELF_KEY = 'tututv_manga_shelf';
+const MANGA_HISTORY_KEY = 'tututv_manga_history';
 const DEFAULT_MAX_MANGA_HISTORY_RECORDS = 100;
 const DEFAULT_MAX_MANGA_HISTORY_THRESHOLD =
   DEFAULT_MAX_MANGA_HISTORY_RECORDS + 10;
-const SEARCH_HISTORY_KEY = 'moontv_search_history';
+const SEARCH_HISTORY_KEY = 'tututv_search_history';
 // 特殊源（/under）搜索历史只存本机，用独立 key 与普通历史隔离
-const SEARCH_HISTORY_SPECIAL_KEY = 'moontv_search_history_special';
-const MUSIC_PLAY_RECORDS_KEY = 'moontv_music_play_records';
+const SEARCH_HISTORY_SPECIAL_KEY = 'tututv_search_history_special';
+const MUSIC_PLAY_RECORDS_KEY = 'tututv_music_play_records';
 
 // 缓存相关常量
-const CACHE_PREFIX = 'moontv_cache_';
+const CACHE_PREFIX = 'tututv_cache_';
 const CACHE_VERSION = '1.0.0';
 const CACHE_EXPIRE_TIME = 60 * 60 * 1000; // 一小时缓存过期
 
@@ -293,7 +293,7 @@ class HybridCacheManager {
   private clearAllCache(): void {
     const keys = Object.keys(localStorage);
     keys.forEach((key) => {
-      if (key.startsWith('moontv_cache_')) {
+      if (key.startsWith('tututv_cache_')) {
         localStorage.removeItem(key);
       }
     });
@@ -2419,7 +2419,7 @@ export async function getSkipConfig(
 
   // localStorage 模式
   try {
-    const raw = localStorage.getItem('moontv_skip_configs');
+    const raw = localStorage.getItem('tututv_skip_configs');
     if (!raw) return null;
     const configs = JSON.parse(raw) as Record<string, SkipConfig>;
     return configs[key] || null;
@@ -2478,10 +2478,10 @@ export async function saveSkipConfig(
   }
 
   try {
-    const raw = localStorage.getItem('moontv_skip_configs');
+    const raw = localStorage.getItem('tututv_skip_configs');
     const configs = raw ? (JSON.parse(raw) as Record<string, SkipConfig>) : {};
     configs[key] = config;
-    localStorage.setItem('moontv_skip_configs', JSON.stringify(configs));
+    localStorage.setItem('tututv_skip_configs', JSON.stringify(configs));
     window.dispatchEvent(
       new CustomEvent('skipConfigsUpdated', {
         detail: configs,
@@ -2548,7 +2548,7 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
 
   // localStorage 模式
   try {
-    const raw = localStorage.getItem('moontv_skip_configs');
+    const raw = localStorage.getItem('tututv_skip_configs');
     if (!raw) return {};
     return JSON.parse(raw) as Record<string, SkipConfig>;
   } catch (err) {
@@ -2601,11 +2601,11 @@ export async function deleteSkipConfig(
   }
 
   try {
-    const raw = localStorage.getItem('moontv_skip_configs');
+    const raw = localStorage.getItem('tututv_skip_configs');
     if (raw) {
       const configs = JSON.parse(raw) as Record<string, SkipConfig>;
       delete configs[key];
-      localStorage.setItem('moontv_skip_configs', JSON.stringify(configs));
+      localStorage.setItem('tututv_skip_configs', JSON.stringify(configs));
       window.dispatchEvent(
         new CustomEvent('skipConfigsUpdated', {
           detail: configs,
@@ -2673,7 +2673,7 @@ export async function getDanmakuFilterConfig(): Promise<DanmakuFilterConfig | nu
 
   // localStorage 模式
   try {
-    const raw = localStorage.getItem('moontv_danmaku_filter_config');
+    const raw = localStorage.getItem('tututv_danmaku_filter_config');
     if (!raw) return null;
     return JSON.parse(raw) as DanmakuFilterConfig;
   } catch (err) {
@@ -2726,7 +2726,7 @@ export async function saveDanmakuFilterConfig(
 
   try {
     localStorage.setItem(
-      'moontv_danmaku_filter_config',
+      'tututv_danmaku_filter_config',
       JSON.stringify(config)
     );
     window.dispatchEvent(
@@ -2987,7 +2987,7 @@ export async function getEpisodeFilterConfig(): Promise<EpisodeFilterConfig | nu
   }
 
   try {
-    const raw = localStorage.getItem('moontv_episode_filter_config');
+    const raw = localStorage.getItem('tututv_episode_filter_config');
     if (!raw) return null;
     return normalizeEpisodeFilterConfig(JSON.parse(raw) as EpisodeFilterConfig);
   } catch (err) {
@@ -3010,7 +3010,7 @@ export async function saveEpisodeFilterConfig(
   try {
     const normalizedConfig = normalizeEpisodeFilterConfig(config);
     localStorage.setItem(
-      'moontv_episode_filter_config',
+      'tututv_episode_filter_config',
       JSON.stringify(normalizedConfig)
     );
     window.dispatchEvent(

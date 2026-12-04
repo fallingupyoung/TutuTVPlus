@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MoonTVPlusAndroidTV"
+rootProject.name = "TutuTVAndroidTV"
 include(":app")

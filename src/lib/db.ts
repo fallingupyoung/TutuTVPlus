@@ -181,7 +181,7 @@ function getD1Adapter(): any {
 
   const dbPath =
     process.env.SQLITE_DB_PATH ||
-    path.join(process.cwd(), '.data', 'moontv.db');
+    path.join(process.cwd(), '.data', 'tututv.db');
 
   const db = new Database(dbPath);
   db.pragma('journal_mode = WAL'); // 启用 WAL 模式提升性能

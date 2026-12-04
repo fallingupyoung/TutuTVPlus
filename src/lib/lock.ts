@@ -84,7 +84,7 @@ class LockManager {
 }
 
 // 全局单例
-const globalKey = Symbol.for('__MOONTV_LOCK_MANAGER__');
+const globalKey = Symbol.for('__TUTUTV_LOCK_MANAGER__');
 let _lockManager: LockManager | undefined = (global as any)[globalKey];
 
 if (!_lockManager) {

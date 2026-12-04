@@ -1862,7 +1862,7 @@ export const UserMenu: React.FC = () => {
       localStorage.setItem('filesystemSavePath', dirHandle.name);
 
       // 保存目录句柄到 IndexedDB
-      const dbName = 'MoonTVPlus';
+      const dbName = 'TutuTV';
       const storeName = 'dirHandles';
 
       // 使用 Promise 包装 IndexedDB 操作
@@ -2368,11 +2368,11 @@ export const UserMenu: React.FC = () => {
 
     // 自动模式：同一用户在当前页面生命周期内只恢复一次，两个 UserMenu 实例共享同一请求。
     if (mode === 'auto' && enabled && username) {
-      const syncState = (window as any).__moontvLocalSettingsAutoPull as
+      const syncState = (window as any).__tututvLocalSettingsAutoPull as
         | { username: string; promise: Promise<boolean> }
         | undefined;
       if (!syncState || syncState.username !== username) {
-        (window as any).__moontvLocalSettingsAutoPull = {
+        (window as any).__tututvLocalSettingsAutoPull = {
           username,
           promise: pullRemoteSettings(false),
         };
@@ -2740,7 +2740,7 @@ export const UserMenu: React.FC = () => {
     // 页面上存在多个 UserMenu 实例（桌面端/移动端），
     // 仅发起拉取的那个实例会更新 state，其余实例通过事件同步
     window.dispatchEvent(
-      new CustomEvent('moontv_local_settings_applied', {
+      new CustomEvent('tututv_local_settings_applied', {
         detail: { payload },
       })
     );
@@ -2756,9 +2756,9 @@ export const UserMenu: React.FC = () => {
         applyRemotePayloadCore(detail.payload);
       }
     };
-    window.addEventListener('moontv_local_settings_applied', handler);
+    window.addEventListener('tututv_local_settings_applied', handler);
     return () => {
-      window.removeEventListener('moontv_local_settings_applied', handler);
+      window.removeEventListener('tututv_local_settings_applied', handler);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -5740,7 +5740,7 @@ export const UserMenu: React.FC = () => {
                 </div>
               </div>
               <p className='mt-5 text-sm leading-6 text-slate-600 dark:text-slate-400'>
-                可直接作为 MoonTV Plus 电视端使用，适合安装到 Android TV / 电视盒子。
+                可直接作为 TutuTV 电视端使用，适合安装到 Android TV / 电视盒子。
               </p>
               <div className='mt-5'>
                 <h5 className='mb-2 text-sm font-bold text-slate-700 dark:text-slate-300'>
@@ -6093,13 +6093,13 @@ export const UserMenu: React.FC = () => {
           {/* 应用列表 */}
           <div className='flex-1 overflow-y-auto p-6'>
             <div className='grid gap-6 md:grid-cols-1'>
-              {/* MoonTVPlus-PC 客户端 */}
+              {/* TutuTV-PC 客户端 */}
               <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-5 border border-gray-200 dark:border-gray-700'>
                 <div className='flex items-start gap-4'>
                   <div className='flex-shrink-0 relative'>
                     <img
                       src='/logo.png'
-                      alt='MoonTVPlus-PC'
+                      alt='TutuTV-PC'
                       className='w-16 h-16 rounded-xl object-cover'
                     />
                     <div className='absolute -bottom-1 -right-1 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center shadow-lg'>
@@ -6108,13 +6108,13 @@ export const UserMenu: React.FC = () => {
                   </div>
                   <div className='flex-1 min-w-0'>
                     <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                      MoonTVPlus-PC客户端
+                      TutuTV-PC客户端
                     </h4>
                     <p className='text-sm text-gray-600 dark:text-gray-400 mb-3'>
                       专为Windows开发的客户端，完美支持私人影库mkv视频
                     </p>
                     <a
-                      href='https://github.com/mtvpls/MoonTVPlus-PC/releases'
+                      href='https://github.com/fallingupyoung/TutuTV-PC/releases'
                       target='_blank'
                       rel='noopener noreferrer'
                       className='inline-flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors'
@@ -6217,7 +6217,7 @@ export const UserMenu: React.FC = () => {
                       视频提供转码播放能力，可解析内封字幕并解决部分视频无音频问题，但通常需要较高的本机性能配置。
                     </p>
                     <a
-                      href='https://github.com/mtvpls/moontvplus-transcoder/tags'
+                      href='https://github.com/fallingupyoung/tututv-transcoder/tags'
                       target='_blank'
                       rel='noopener noreferrer'
                       className='inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors'
@@ -6230,7 +6230,7 @@ export const UserMenu: React.FC = () => {
                 </div>
               </div>
 
-              {/* MoonTVPlus 插件 */}
+              {/* TutuTV 插件 */}
               <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-5 border border-gray-200 dark:border-gray-700'>
                 <div className='flex items-start gap-4'>
                   <div className='flex-shrink-0 relative'>
@@ -6243,14 +6243,14 @@ export const UserMenu: React.FC = () => {
                   </div>
                   <div className='flex-1 min-w-0'>
                     <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                      MoonTVPlus 插件
+                      TutuTV 插件
                     </h4>
                     <p className='text-sm text-gray-600 dark:text-gray-400 mb-3'>
-                      为 MoonTVPlus
+                      为 TutuTV
                       提供增强性功能，目前拥有解决私人影库超分跨域能力
                     </p>
                     <a
-                      href='https://github.com/mtvpls/moontvplus-extension/releases'
+                      href='https://github.com/fallingupyoung/tututv-extension/releases'
                       target='_blank'
                       rel='noopener noreferrer'
                       className='inline-flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-medium rounded-lg transition-colors'

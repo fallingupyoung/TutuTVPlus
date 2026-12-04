@@ -6,8 +6,8 @@
  * 新增本地设置项时，记得同步更新 LOCAL_SETTINGS_KEYS。
  */
 
-export const LOCAL_SETTINGS_SYNC_MODE_KEY = 'moontv_local_settings_sync_mode';
-export const LOCAL_SETTINGS_SYNC_LAST_PULL_KEY = 'moontv_local_settings_sync_last_pull';
+export const LOCAL_SETTINGS_SYNC_MODE_KEY = 'tututv_local_settings_sync_mode';
+export const LOCAL_SETTINGS_SYNC_LAST_PULL_KEY = 'tututv_local_settings_sync_last_pull';
 
 // 本地设置面板同步白名单（键 = localStorage 中存储的 key）
 export const LOCAL_SETTINGS_KEYS: string[] = [
