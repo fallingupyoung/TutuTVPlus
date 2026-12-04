@@ -6,6 +6,10 @@
 
 import { fetchDoubanData as fetchDoubanAPI } from '@/lib/douban';
 import { getNextApiKey } from '@/lib/tmdb.client';
+import { normalizeApiBaseUrl } from '@/lib/url';
+import { callParallelSearch, createSearchContext, SearchContext } from '@/lib/parallel-search';
+import { resolveWebSearch } from '@/lib/web-search-config';
+import { parseStringPromise } from 'xml2js';
 
 export interface VideoContext {
   title?: string;
@@ -135,12 +139,16 @@ function extractEntities(message: string): Array<{ type: string; value: string }
 /**
  * 获取联网搜索结果
  */
-async function fetchWebSearch(
+export async function fetchWebSearch(
   query: string,
-  provider: 'tavily' | 'serper' | 'serpapi',
-  apiKey: string
+  provider: 'parallel' | 'tavily' | 'serper' | 'serpapi' | 'bing',
+  apiKey: string,
+  searchContext = createSearchContext()
 ): Promise<any> {
   try {
+    if (provider === 'parallel') {
+      return { text: await callParallelSearch('web_search', { objective: query, search_queries: [query] }, searchContext) };
+    }
     if (provider === 'tavily') {
       const response = await fetch('https://api.tavily.com/search', {
         method: 'POST',
@@ -189,6 +197,27 @@ async function fetchWebSearch(
       }
 
       return await response.json();
+    } else if (provider === 'bing') {
+      const response = await fetch(
+        `https://www.bing.com/search?format=rss&q=${encodeURIComponent(query)}`,
+        {
+          headers: {
+            Accept: 'application/rss+xml, application/xml, text/xml',
+            'User-Agent': 'Mozilla/5.0 (compatible; MoonTVPlusBot/1.0)',
+          },
+        }
+      );
+      if (!response.ok) throw new Error(`Bing RSS error: ${response.status}`);
+      const parsed = await parseStringPromise(await response.text(), { trim: true });
+      const items = parsed?.rss?.channel?.[0]?.item || [];
+      return {
+        items: items.slice(0, 5).map((item: any) => ({
+          title: item.title?.[0] || '',
+          snippet: item.description?.[0] || '',
+          link: item.link?.[0] || '',
+          pubDate: item.pubDate?.[0] || '',
+        })),
+      };
     }
   } catch (error) {
     console.error('Web search error:', error);
@@ -200,7 +229,7 @@ async function fetchWebSearch(
  * 获取豆瓣数据
  * 服务器端直接调用豆瓣API
  */
-async function fetchDoubanData(params: {
+export async function fetchDoubanData(params: {
   id?: number;
   query?: string;
   kind?: string;
@@ -242,7 +271,7 @@ async function fetchDoubanData(params: {
  * 获取TMDB数据
  * 服务器端直接调用TMDB API
  */
-async function fetchTMDBData(
+export async function fetchTMDBData(
   params: {
     id?: number;
     type?: 'movie' | 'tv';
@@ -297,11 +326,12 @@ async function fetchTMDBData(
 /**
  * 格式化搜索结果为文本
  */
-function formatSearchResults(
+export function formatSearchResults(
   results: any,
-  provider: 'tavily' | 'serper' | 'serpapi'
+  provider: 'parallel' | 'tavily' | 'serper' | 'serpapi' | 'bing'
 ): string {
   if (!results) return '';
+  if (provider === 'parallel') return typeof results.text === 'string' ? results.text : '';
 
   try {
     if (provider === 'tavily' && results.results) {
@@ -331,6 +361,17 @@ function formatSearchResults(
 标题: ${r.title}
 摘要: ${r.snippet}
 来源: ${r.link}
+`
+        )
+        .join('\n');
+    } else if (provider === 'bing' && results.items) {
+      return results.items
+        .map(
+          (r: any) => `
+标题: ${r.title}
+摘要: ${r.snippet}
+来源: ${r.link}
+时间: ${r.pubDate || '未知'}
 `
         )
         .join('\n');
@@ -468,7 +509,9 @@ ${availableSources.length === 0 ? '⚠️ 没有可用的数据源，请返回�
       }
     } else {
       // OpenAI 或 自定义 (OpenAI兼容格式)
-      const baseURL = config.baseURL || 'https://api.openai.com/v1';
+      const baseURL = normalizeApiBaseUrl(
+        config.baseURL || 'https://api.openai.com/v1'
+      );
       response = await fetch(`${baseURL}/chat/completions`, {
         method: 'POST',
         headers: {
@@ -517,10 +560,11 @@ export async function orchestrateDataSources(
   context?: VideoContext,
   config?: {
     enableWebSearch: boolean;
-    webSearchProvider?: 'tavily' | 'serper' | 'serpapi';
+    webSearchProvider?: 'parallel' | 'tavily' | 'serper' | 'serpapi' | 'bing';
     tavilyApiKey?: string;
     serperApiKey?: string;
     serpApiKey?: string;
+    searchContext?: SearchContext;
     // TMDB 配置
     tmdbApiKey?: string;
     tmdbProxy?: string;
@@ -533,6 +577,14 @@ export async function orchestrateDataSources(
     decisionModel?: string;
   }
 ): Promise<OrchestrationResult> {
+  const webSearch = resolveWebSearch({
+    EnableWebSearch: config?.enableWebSearch,
+    WebSearchProvider: config?.webSearchProvider,
+    TavilyApiKey: config?.tavilyApiKey,
+    SerperApiKey: config?.serperApiKey,
+    SerpApiKey: config?.serpApiKey,
+  });
+  const searchContext = config?.searchContext ?? createSearchContext();
   let intent: IntentAnalysisResult;
 
   // 1. 使用决策模型或传统意图分析
@@ -541,13 +593,7 @@ export async function orchestrateDataSources(
     console.log('🤖 使用决策模型分析...');
 
     // 确定哪些数据源是可用的
-    const hasWebSearchProvider = !!(config.enableWebSearch &&
-      config.webSearchProvider &&
-      (
-        (config.webSearchProvider === 'tavily' && config.tavilyApiKey) ||
-        (config.webSearchProvider === 'serper' && config.serperApiKey) ||
-        (config.webSearchProvider === 'serpapi' && config.serpApiKey)
-      ));
+    const hasWebSearchProvider = !!webSearch;
 
     const hasTMDB = !!(config.tmdbApiKey);
 
@@ -604,25 +650,10 @@ export async function orchestrateDataSources(
   let tmdbPromise: Promise<any> | null = null;
 
   // 联网搜索
-  if (
-    intent.needWebSearch &&
-    config?.enableWebSearch &&
-    config.webSearchProvider
-  ) {
-    const provider = config.webSearchProvider;
-    const apiKey =
-      provider === 'tavily'
-        ? config.tavilyApiKey
-        : provider === 'serper'
-          ? config.serperApiKey
-          : config.serpApiKey;
-
-    if (apiKey) {
-      // 使用决策模型优化的查询，如果没有则使用原始消息
-      const searchQuery = (intent as any).optimizedWebSearchQuery || userMessage;
-      webSearchPromise = fetchWebSearch(searchQuery, provider, apiKey);
-      dataPromises.push(webSearchPromise);
-    }
+  if (intent.needWebSearch && webSearch) {
+    const searchQuery = (intent as any).optimizedWebSearchQuery || userMessage;
+    webSearchPromise = fetchWebSearch(searchQuery, webSearch.provider, webSearch.apiKey, searchContext);
+    dataPromises.push(webSearchPromise);
   }
 
   // 豆瓣数据
@@ -718,10 +749,10 @@ ${today}
 `;
 
   // 添加联网搜索结果
-  if (webSearchData && config?.webSearchProvider) {
+  if (webSearchData && webSearch) {
     const formattedSearch = formatSearchResults(
       webSearchData,
-      config.webSearchProvider
+      webSearch.provider
     );
     if (formattedSearch) {
       systemPrompt += `\n## 【联网搜索结果】（最新实时信息）\n${formattedSearch}\n`;

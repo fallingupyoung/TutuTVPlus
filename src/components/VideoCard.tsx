@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
 import {
+  Ban,
   Cloud,
   ExternalLink,
   Heart,
   Info,
   Link,
+  ListPlus,
   PlayCircleIcon,
   Radio,
   Sparkles,
@@ -25,6 +27,8 @@ import React, {
   useState,
 } from 'react';
 
+import { isAnimeCategoryText } from '@/lib/anime-keyword-expr';
+import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import {
   deleteFavorite,
   deletePlayRecord,
@@ -35,6 +39,9 @@ import {
 } from '@/lib/db.client';
 import { getBangumiSubjectUrl } from '@/lib/bangumi.client';
 import { isNetdiskSource } from '@/lib/netdisk/source';
+import { isDuanjuVerticalDisabled } from '@/lib/duanju.client';
+import { appendSpecialSourceParam } from '@/lib/special-source.client';
+import { isTVBoxBridgeSource } from '@/lib/tvbox-bridge.shared';
 import {
   base58Decode,
   clearBangumiImageFallbackCacheIfFailed,
@@ -48,11 +55,13 @@ import {
 import { useLongPress } from '@/hooks/useLongPress';
 
 import AIChatPanel from '@/components/AIChatPanel';
+import AnimeSubscribeModal from '@/components/AnimeSubscribeModal';
 import DetailPanel from '@/components/DetailPanel';
 import { ImagePlaceholder } from '@/components/ImagePlaceholder';
 import ImageViewer from '@/components/ImageViewer';
 import MobileActionSheet from '@/components/MobileActionSheet';
 import TrailerPickerDialog from '@/components/TrailerPickerDialog';
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 import type { TMDBVideoItem } from '@/lib/tmdb.client';
 
 export interface VideoCardProps {
@@ -61,6 +70,7 @@ export interface VideoCardProps {
   title?: string;
   query?: string;
   poster?: string;
+  posterCaption?: string;
   episodes?: number;
   source_name?: string;
   source_names?: string[];
@@ -74,14 +84,21 @@ export interface VideoCardProps {
     | 'tmdb'
     | 'source-search';
   currentEpisode?: number;
+  /** 继续观看时沿用记录中的 TVBox 线路。 */
+  line?: string;
   douban_id?: number;
   tmdb_id?: number;
   onDelete?: () => void;
   rate?: string;
   type?: string;
   isBangumi?: boolean;
+  /** 明确标记为动漫（豆瓣动漫页 / CMS 等） */
+  isAnime?: boolean;
+  /** CMS 分类名，用于启发式识别动漫 */
+  typeName?: string;
   isAggregate?: boolean;
   origin?: 'vod' | 'live';
+  isInvalid?: boolean; // 收藏因源站复用 ID 而失效
   releaseDate?: string; // 上映日期，格式：YYYY-MM-DD
   isUpcoming?: boolean; // 是否为即将上映
   seasonNumber?: number; // 季度编号
@@ -111,6 +128,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       title = '',
       query = '',
       poster = '',
+      posterCaption,
       episodes,
       source,
       source_name,
@@ -119,14 +137,18 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       year,
       from,
       currentEpisode,
+      line,
       douban_id,
       tmdb_id,
       onDelete,
       rate,
       type = '',
       isBangumi = false,
+      isAnime = false,
+      typeName,
       isAggregate = false,
       origin = 'vod',
+      isInvalid = false,
       releaseDate,
       isUpcoming = false,
       seasonNumber,
@@ -141,6 +163,21 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     ref
   ) {
     const router = useRouter();
+    const isInvalidFavorite = from === 'favorite' && isInvalid;
+    const watchRoomContext = useWatchRoomContextSafe();
+    // 观影室状态下短剧不走竖屏沉浸播放页（/duanju/play 不支持房间同步）
+    const isInWatchRoom = Boolean(watchRoomContext?.currentRoom);
+    const [showAnimeSubscribe, setShowAnimeSubscribe] = useState(false);
+    const [animeSubscribeToast, setAnimeSubscribeToast] = useState('');
+    const isAdminUser = useMemo(() => {
+      const auth = getAuthInfoFromBrowserCookie();
+      return auth?.role === 'admin' || auth?.role === 'owner';
+    }, []);
+    const resolvedIsAnime = useMemo(
+      () =>
+        Boolean(isBangumi || isAnime || isAnimeCategoryText(typeName)),
+      [isBangumi, isAnime, typeName]
+    );
     const actualTitle = title;
     const actualPoster = poster;
     const netdiskPosterPlaceholder = useMemo(() => {
@@ -171,6 +208,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [showAIChat, setShowAIChat] = useState(false);
     const [isAIStreaming, setIsAIStreaming] = useState(false);
     const [aiEnabled, setAiEnabled] = useState(false);
+    const [rateBadgeStyle, setRateBadgeStyle] = useState<
+      'default' | 'flag' | 'medal'
+    >('flag');
     const [aiDefaultMessageWithVideo, setAiDefaultMessageWithVideo] =
       useState('');
     const [showDetailPanel, setShowDetailPanel] = useState(false);
@@ -195,6 +235,16 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           ?.AI_DEFAULT_MESSAGE_WITH_VIDEO;
         if (defaultMsg) {
           setAiDefaultMessageWithVideo(defaultMsg);
+        }
+
+        // 评分星标样式
+        const badgeStyle = (window as any).RUNTIME_CONFIG?.RATE_BADGE_STYLE;
+        if (
+          badgeStyle === 'default' ||
+          badgeStyle === 'flag' ||
+          badgeStyle === 'medal'
+        ) {
+          setRateBadgeStyle(badgeStyle);
         }
       }
     }, []);
@@ -315,7 +365,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         try {
           // 确定当前收藏状态
           const currentFavorited =
-            from === 'search' ? searchFavorited : favorited;
+            from === 'search' ? searchFavorited : isInvalidFavorite || favorited;
 
           if (currentFavorited) {
             // 如果已收藏，删除收藏
@@ -356,6 +406,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         actualEpisodes,
         favorited,
         searchFavorited,
+        isInvalidFavorite,
       ]
     );
 
@@ -374,7 +425,12 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       [from, actualSource, actualId, onDelete]
     );
 
+    const savedLineParam = from === 'playrecord' && actualSource?.startsWith('tvbox:') && line
+      ? `&line=${encodeURIComponent(line)}`
+      : '';
     const handleClick = useCallback(() => {
+      if (isInvalidFavorite) return;
+
       // 即将上映的电影：单击显示上映倒计时提示，不跳转
       if (isUpcoming) {
         setShowUpcomingInfo(true);
@@ -403,13 +459,17 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         const isCurrentlyOnPlayPage =
           typeof window !== 'undefined' && window.location.pathname === '/play';
 
-        let url = `/play?title=${encodeURIComponent(actualTitle.trim())}${
-          actualYear ? `&year=${actualYear}` : ''
-        }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
-          isAggregate ? '&prefer=true' : ''
-        }${
-          actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
-        }`;
+        let url = appendSpecialSourceParam(
+          `/play?title=${encodeURIComponent(actualTitle.trim())}${
+            actualYear ? `&year=${actualYear}` : ''
+          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
+            isAggregate ? '&prefer=true' : ''
+          }${
+            actualQuery
+              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+              : ''
+          }`
+        );
 
         if (isCurrentlyOnPlayPage) {
           // 在 play 页面内，添加 _reload 参数强制刷新
@@ -420,17 +480,26 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           router.push(url);
         }
       } else if (actualSource && actualId) {
-        // 检测当前是否在 play 页面
+        // 短剧走竖屏沉浸播放页，其余走普通播放页（本地设置可禁用竖屏模式；观影室内也禁用）
+        const playPath =
+          isDuanju && !isDuanjuVerticalDisabled() && !isInWatchRoom
+            ? '/duanju/play'
+            : '/play';
+        // 检测当前是否已在目标播放页面
         const isCurrentlyOnPlayPage =
-          typeof window !== 'undefined' && window.location.pathname === '/play';
+          typeof window !== 'undefined' && window.location.pathname === playPath;
 
-        let url = `/play?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
-          actualTitle
-        )}${actualYear ? `&year=${actualYear}` : ''}${
-          isAggregate ? '&prefer=true' : ''
-        }${
-          actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
-        }${actualSearchType ? `&stype=${actualSearchType}` : ''}${isDuanju ? '&duanju=1' : ''}`;
+        let url = appendSpecialSourceParam(
+          `${playPath}?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
+            actualTitle
+          )}${actualYear ? `&year=${actualYear}` : ''}${
+            isAggregate ? '&prefer=true' : ''
+          }${
+            actualQuery
+              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+              : ''
+          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${savedLineParam}`
+        );
 
         if (isCurrentlyOnPlayPage) {
           // 在 play 页面内，添加 _reload 参数强制刷新
@@ -442,6 +511,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         }
       }
     }, [
+      isInvalidFavorite,
       isUpcoming,
       origin,
       from,
@@ -455,10 +525,14 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       actualSearchType,
       onBeforeNavigate,
       isDuanju,
+      isInWatchRoom,
+      savedLineParam,
     ]);
 
     // 新标签页播放处理函数
     const handlePlayInNewTab = useCallback(() => {
+      if (isInvalidFavorite) return;
+
       // 即将上映的电影不跳转
       if (isUpcoming) {
         return;
@@ -478,25 +552,38 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         from === 'tmdb' ||
         (isAggregate && !actualSource && !actualId)
       ) {
-        const url = `/play?title=${encodeURIComponent(actualTitle.trim())}${
-          actualYear ? `&year=${actualYear}` : ''
-        }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
-          isAggregate ? '&prefer=true' : ''
-        }${
-          actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
-        }`;
+        const url = appendSpecialSourceParam(
+          `/play?title=${encodeURIComponent(actualTitle.trim())}${
+            actualYear ? `&year=${actualYear}` : ''
+          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
+            isAggregate ? '&prefer=true' : ''
+          }${
+            actualQuery
+              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+              : ''
+          }`
+        );
         window.open(url, '_blank');
       } else if (actualSource && actualId) {
-        const url = `/play?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
-          actualTitle
-        )}${actualYear ? `&year=${actualYear}` : ''}${
-          isAggregate ? '&prefer=true' : ''
-        }${
-          actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
-        }${actualSearchType ? `&stype=${actualSearchType}` : ''}${isDuanju ? '&duanju=1' : ''}`;
+        const url = appendSpecialSourceParam(
+          `${
+            isDuanju && !isDuanjuVerticalDisabled() && !isInWatchRoom
+              ? '/duanju/play'
+              : '/play'
+          }?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
+            actualTitle
+          )}${actualYear ? `&year=${actualYear}` : ''}${
+            isAggregate ? '&prefer=true' : ''
+          }${
+            actualQuery
+              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+              : ''
+          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${savedLineParam}`
+        );
         window.open(url, '_blank');
       }
     }, [
+      isInvalidFavorite,
       isUpcoming,
       origin,
       from,
@@ -509,6 +596,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       actualSearchType,
       onBeforeNavigate,
       isDuanju,
+      isInWatchRoom,
+      savedLineParam,
     ]);
 
     // 检查搜索结果的收藏状态
@@ -663,6 +752,15 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       return '已上映';
     }, [isUpcoming, daysUntilRelease]);
 
+    // 评分档位：高分暖金 / 中分主题色 / 低分冷灰（豆瓣 10 分制）
+    const rateTier = useMemo(() => {
+      const n = parseFloat(rate || '');
+      if (!Number.isFinite(n)) return 'mid';
+      if (n >= 8) return 'hi';
+      if (n >= 6.5) return 'mid';
+      return 'lo';
+    }, [rate]);
+
 
     const openTrailerPicker = useCallback(async () => {
       if (!actualTitle) return;
@@ -698,7 +796,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       const actions = [];
 
       // 播放操作
-      if (config.showPlayButton) {
+      if (config.showPlayButton && !isInvalidFavorite) {
         actions.push({
           id: 'play',
           label: origin === 'live' ? '观看直播' : '播放',
@@ -728,7 +826,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         actualId
       ) {
         const currentFavorited =
-          from === 'search' ? searchFavorited : favorited;
+          from === 'search' ? searchFavorited : isInvalidFavorite || favorited;
 
         if (from === 'search') {
           // 搜索结果：根据加载状态显示不同的选项
@@ -870,8 +968,32 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         });
       }
 
-      return actions;
+      // 添加追番订阅（仅管理员 + 判定为动漫）
+      if (
+        isAdminUser &&
+        resolvedIsAnime &&
+        origin !== 'live' &&
+        actualTitle
+      ) {
+        actions.push({
+          id: 'anime-subscribe',
+          label: '添加追番订阅',
+          icon: <ListPlus size={20} />,
+          onClick: () => {
+            setShowMobileActions(false);
+            setTimeout(() => {
+              setShowAnimeSubscribe(true);
+            }, 250);
+          },
+          color: 'primary' as const,
+        });
+      }
+
+      return isInvalidFavorite
+        ? actions.filter((action) => action.id === 'favorite')
+        : actions;
     }, [
+      isInvalidFavorite,
       config,
       from,
       actualSource,
@@ -893,14 +1015,19 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       origin,
       tmdb_id,
       openTrailerPicker,
+      isAdminUser,
+      resolvedIsAnime,
     ]);
 
     return (
       <>
         <div
-          className={`group relative w-full rounded-lg bg-transparent transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500] ${
-            isUpcoming ? 'cursor-default' : 'cursor-pointer'
+          className={`group relative w-full rounded-lg bg-transparent transition-all duration-300 ease-in-out ${
+            isInvalidFavorite
+              ? 'cursor-not-allowed'
+              : `hover:scale-[1.05] hover:z-[500] ${isUpcoming ? 'cursor-default' : 'cursor-pointer'}`
           } ${showUpcomingInfo ? 'scale-[1.05] z-[500]' : ''}`}
+          aria-disabled={isInvalidFavorite || undefined}
           onClick={handleClick}
           {...longPressProps}
           style={
@@ -942,9 +1069,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             return false;
           }}
         >
-          {/* 海报容器 */}
+          {/* 海报容器：不在外层 overflow-hidden，避免裁切来源数量浮层 */}
           <div
-            className={`relative overflow-hidden rounded-lg ${
+            className={`relative rounded-lg ${
               origin === 'live'
                 ? 'ring-1 ring-gray-300/80 dark:ring-gray-600/80'
                 : ''
@@ -963,122 +1090,131 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               return false;
             }}
           >
-            {/* 骨架屏 */}
-            {!isLoading && !isDirectPlaySource && (
-              <ImagePlaceholder
-                aspectRatio={
-                  orientation === 'horizontal' ? 'aspect-[3/2]' : 'aspect-[2/3]'
-                }
-              />
-            )}
-            {isDirectPlaySource ? (
-              <div className='absolute inset-0 flex items-center justify-center bg-gray-200/80 dark:bg-gray-700/80'>
-                <Link className='w-8 h-8 text-blue-500' />
-              </div>
-            ) : isNetdiskSource(actualSource) &&
-              !actualPoster &&
-              displayPoster === netdiskPosterPlaceholder ? (
-              <div className='absolute inset-0 flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'>
-                <Cloud className='w-10 h-10 opacity-80' />
-              </div>
-            ) : (
-              <Image
-                src={displayPoster}
-                alt={actualTitle}
-                fill
-                className={
-                  origin === 'live'
-                    ? 'object-contain'
-                    : orientation === 'horizontal'
-                    ? 'object-cover object-center'
-                    : 'object-cover'
-                }
-                referrerPolicy='no-referrer'
-                loading='lazy'
-                onLoadingComplete={() => {
-                  setIsLoading(true);
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowImageViewer(true);
-                }}
-                onError={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  const doubanFallbackPoster =
-                    getDoubanImageFallbackUrl(actualPoster);
-                  if (
-                    doubanFallbackPoster &&
-                    tryApplyDoubanImageFallback(img, actualPoster)
-                  ) {
-                    setDisplayPoster(doubanFallbackPoster);
-                    return;
+            {/* 仅图片层做圆角裁剪 */}
+            <div className='absolute inset-0 overflow-hidden rounded-lg'>
+              {/* 骨架屏 */}
+              {!isLoading && !isDirectPlaySource && (
+                <ImagePlaceholder
+                  aspectRatio={
+                    orientation === 'horizontal'
+                      ? 'aspect-[3/2]'
+                      : 'aspect-[2/3]'
                   }
-
-                  const bangumiFallbackPoster =
-                    getBangumiImageFallbackUrl(actualPoster);
-                  if (
-                    bangumiFallbackPoster &&
-                    tryApplyBangumiImageFallback(img, actualPoster)
-                  ) {
-                    setDisplayPoster(bangumiFallbackPoster);
-                    return;
+                />
+              )}
+              {isDirectPlaySource ? (
+                <div className='absolute inset-0 flex items-center justify-center bg-gray-200/80 dark:bg-gray-700/80'>
+                  <Link className='w-8 h-8 text-blue-500' />
+                </div>
+              ) : isNetdiskSource(actualSource) &&
+                !actualPoster &&
+                displayPoster === netdiskPosterPlaceholder ? (
+                <div className='absolute inset-0 flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'>
+                  <Cloud className='w-10 h-10 opacity-80' />
+                </div>
+              ) : (
+                <Image
+                  src={displayPoster}
+                  alt={actualTitle}
+                  fill
+                  className={
+                    origin === 'live'
+                      ? 'object-contain'
+                      : orientation === 'horizontal'
+                      ? 'object-cover object-center'
+                      : 'object-cover'
                   }
+                  referrerPolicy='no-referrer'
+                  loading='lazy'
+                  onLoadingComplete={() => {
+                    setIsLoading(true);
+                  }}
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    const doubanFallbackPoster =
+                      getDoubanImageFallbackUrl(actualPoster);
+                    if (
+                      doubanFallbackPoster &&
+                      tryApplyDoubanImageFallback(img, actualPoster)
+                    ) {
+                      setDisplayPoster(doubanFallbackPoster);
+                      return;
+                    }
 
-                  if (
-                    clearBangumiImageFallbackCacheIfFailed(img, actualPoster)
-                  ) {
-                    setDisplayPoster(processedPoster);
-                    return;
-                  }
+                    const bangumiFallbackPoster =
+                      getBangumiImageFallbackUrl(actualPoster);
+                    if (
+                      bangumiFallbackPoster &&
+                      tryApplyBangumiImageFallback(img, actualPoster)
+                    ) {
+                      setDisplayPoster(bangumiFallbackPoster);
+                      return;
+                    }
 
-                  // 图片加载失败时的重试机制
-                  if (!img.dataset.retried) {
-                    img.dataset.retried = 'true';
-                    setTimeout(() => {
+                    if (
+                      clearBangumiImageFallbackCacheIfFailed(img, actualPoster)
+                    ) {
                       setDisplayPoster(processedPoster);
-                      img.src = processedPoster;
-                    }, 2000);
+                      return;
+                    }
+
+                    // 图片加载失败时的重试机制
+                    if (!img.dataset.retried) {
+                      img.dataset.retried = 'true';
+                      setTimeout(() => {
+                        setDisplayPoster(processedPoster);
+                        img.src = processedPoster;
+                      }, 2000);
+                    }
+                  }}
+                  style={
+                    {
+                      // 禁用图片的默认长按效果
+                      WebkitUserSelect: 'none',
+                      userSelect: 'none',
+                      WebkitTouchCallout: 'none',
+                      pointerEvents: 'none', // 海报点击交给卡片外层处理，确保点击播放
+                    } as React.CSSProperties
                   }
-                }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    return false;
+                  }}
+                  onDragStart={(e) => {
+                    e.preventDefault();
+                    return false;
+                  }}
+                />
+              )}
+
+              {/* 悬浮遮罩 */}
+              <div
+                className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-300 ease-in-out opacity-0 group-hover:opacity-100'
                 style={
                   {
-                    // 禁用图片的默认长按效果
                     WebkitUserSelect: 'none',
                     userSelect: 'none',
                     WebkitTouchCallout: 'none',
-                    pointerEvents: 'auto', // 改为auto以响应点击事件
-                    cursor: 'pointer', // 添加指针样式
                   } as React.CSSProperties
                 }
                 onContextMenu={(e) => {
                   e.preventDefault();
                   return false;
                 }}
-                onDragStart={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
               />
-            )}
+            </div>
 
-            {/* 悬浮遮罩 */}
-            <div
-              className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-300 ease-in-out opacity-0 group-hover:opacity-100'
-              style={
-                {
-                  WebkitUserSelect: 'none',
-                  userSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                } as React.CSSProperties
-              }
-              onContextMenu={(e) => {
-                e.preventDefault();
-                return false;
-              }}
-            />
-
-            {/* 播放按钮或上映倒计时 */}
-            {isUpcoming && daysUntilRelease !== null ? (
+            {/* 失效状态、播放按钮或上映倒计时 */}
+            {isInvalidFavorite ? (
+              <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg bg-black/60 text-white'>
+                <Ban
+                  className='h-10 w-10 sm:h-12 sm:w-12'
+                  strokeWidth={1.5}
+                  aria-hidden='true'
+                />
+                <span className='text-sm font-medium sm:text-base'>已失效</span>
+              </div>
+            ) : isUpcoming && daysUntilRelease !== null ? (
               <div
                 className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ease-in-out ${
                   showUpcomingInfo
@@ -1113,8 +1249,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             ) : (
               config.showPlayButton && (
                 <div
-                  data-button='true'
-                  className='absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 ease-in-out delay-75 group-hover:opacity-100 group-hover:scale-100'
+                  className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 ease-in-out delay-75 group-hover:opacity-100 group-hover:scale-100'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1187,8 +1322,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     <Heart
                       onClick={handleToggleFavorite}
                       size={20}
-                      className={`transition-all duration-300 ease-out ${
-                        favorited
+                      className={`cursor-pointer transition-all duration-300 ease-out ${
+                        favorited || isInvalidFavorite
                           ? 'fill-red-600 stroke-red-600'
                           : 'fill-transparent stroke-white hover:stroke-red-400'
                       } hover:scale-[1.1]`}
@@ -1229,25 +1364,84 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               </div>
             )}
 
-            {/* 徽章 */}
-            {config.showRating && rate && (
-              <div
-                className='absolute top-2 right-2 bg-pink-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out group-hover:scale-110'
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
-              >
-                {rate}
-              </div>
-            )}
+            {/* 评分徽章 */}
+            {config.showRating &&
+              rate &&
+              (rateBadgeStyle === 'flag' ? (
+                <div
+                  className={`mtv-rate mtv-rate-flag ${rateTier}`}
+                  style={
+                    {
+                      WebkitTouchCallout: 'none',
+                    } as React.CSSProperties
+                  }
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    return false;
+                  }}
+                >
+                  <span className='mtv-rate-stars'>
+                    {[0, 1, 2].map((i) => (
+                      <svg key={i} viewBox='0 0 24 24'>
+                        <path d='M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z' />
+                      </svg>
+                    ))}
+                  </span>
+                  {rate}
+                </div>
+              ) : rateBadgeStyle === 'medal' ? (
+                <div
+                  className={`mtv-rate mtv-rate-medal ${rateTier}`}
+                  style={
+                    {
+                      WebkitTouchCallout: 'none',
+                    } as React.CSSProperties
+                  }
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    return false;
+                  }}
+                >
+                  <span className='mtv-rate-ribbons'>
+                    <i className='l' />
+                    <i className='r' />
+                  </span>
+                  <span className='mtv-rate-disc'>
+                    <span className='mtv-rate-stars'>
+                      <span className='srow'>
+                        <svg viewBox='0 0 24 24'>
+                          <path d='M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z' />
+                        </svg>
+                      </span>
+                      <span className='srow'>
+                        {[0, 1].map((i) => (
+                          <svg key={i} viewBox='0 0 24 24'>
+                            <path d='M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z' />
+                          </svg>
+                        ))}
+                      </span>
+                    </span>
+                    {rate}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  className='absolute top-2 right-2 bg-pink-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out group-hover:scale-110'
+                  style={
+                    {
+                      WebkitUserSelect: 'none',
+                      userSelect: 'none',
+                      WebkitTouchCallout: 'none',
+                    } as React.CSSProperties
+                  }
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    return false;
+                  }}
+                >
+                  {rate}
+                </div>
+              ))}
 
             {/* 竖向模式：顶部直链地址显示 */}
             {orientation === 'vertical' &&
@@ -1377,6 +1571,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                         ? 'border-yellow-500'
                         : origin === 'live'
                         ? 'border-red-500'
+                        : isTVBoxBridgeSource(actualSource)
+                        ? 'border-cyan-500'
                         : 'border-white/60'
                     }`}
                     style={
@@ -1467,7 +1663,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
                 return (
                   <div
-                    className={`absolute bottom-1 right-1 sm:bottom-2 sm:right-2 transition-all duration-300 ease-in-out delay-75 ${
+                    data-button='true'
+                    className={`absolute bottom-1 right-1 z-[55] sm:bottom-2 sm:right-2 transition-all duration-300 ease-in-out delay-75 ${
                       from === 'search'
                         ? 'opacity-100'
                         : 'opacity-0 sm:group-hover:opacity-100'
@@ -1479,9 +1676,32 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                         WebkitTouchCallout: 'none',
                       } as React.CSSProperties
                     }
+                    // 阻止冒泡到卡片：避免长按/右键同时弹出操作菜单
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      return false;
+                      e.stopPropagation();
+                    }}
+                    onTouchStart={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onTouchMove={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onTouchEnd={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onMouseDown={(e) => {
+                      // 右键/中键按下时也不要触发卡片手势
+                      if (e.button !== 0) {
+                        e.stopPropagation();
+                      }
+                    }}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
                     }}
                   >
                     <div
@@ -1503,10 +1723,6 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                             WebkitTouchCallout: 'none',
                           } as React.CSSProperties
                         }
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          return false;
-                        }}
                       >
                         {sourceCount}
                       </div>
@@ -1546,7 +1762,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
                         return (
                           <div
-                            className='absolute bottom-full mb-2 opacity-0 invisible group-hover/sources:opacity-100 group-hover/sources:visible transition-all duration-200 ease-out delay-100 pointer-events-none z-50 right-0 sm:right-0 -translate-x-0 sm:translate-x-0'
+                            className='absolute bottom-full right-0 z-[60] mb-2 -translate-x-0 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out delay-100 group-hover/sources:opacity-100 group-hover/sources:visible sm:right-0 sm:translate-x-0'
                             style={
                               {
                                 WebkitUserSelect: 'none',
@@ -1560,7 +1776,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                             }}
                           >
                             <div
-                              className='bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1.5 sm:p-2 min-w-[100px] sm:min-w-[120px] max-w-[140px] sm:max-w-[200px] overflow-hidden'
+                              className='relative rounded-lg border border-white/10 bg-gray-800/95 p-1.5 text-xs text-white shadow-xl backdrop-blur-sm sm:p-2 sm:text-xs min-w-[100px] max-w-[140px] sm:min-w-[120px] sm:max-w-[200px]'
                               style={
                                 {
                                   WebkitUserSelect: 'none',
@@ -1580,9 +1796,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                                     key={index}
                                     className='flex items-center gap-1 sm:gap-1.5'
                                   >
-                                    <div className='w-0.5 h-0.5 sm:w-1 sm:h-1 bg-blue-400 rounded-full flex-shrink-0'></div>
+                                    <div className='h-0.5 w-0.5 flex-shrink-0 rounded-full bg-blue-400 sm:h-1 sm:w-1'></div>
                                     <span
-                                      className='truncate text-[10px] sm:text-xs leading-tight'
+                                      className='truncate text-[10px] leading-tight sm:text-xs'
                                       title={sourceName}
                                     >
                                       {sourceName}
@@ -1593,17 +1809,17 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
                               {/* 显示更多提示 */}
                               {hasMore && (
-                                <div className='mt-1 sm:mt-2 pt-1 sm:pt-1.5 border-t border-gray-700/50'>
+                                <div className='mt-1 border-t border-gray-700/50 pt-1 sm:mt-2 sm:pt-1.5'>
                                   <div className='flex items-center justify-center text-gray-400'>
-                                    <span className='text-[10px] sm:text-xs font-medium'>
+                                    <span className='text-[10px] font-medium sm:text-xs'>
                                       +{remainingCount} 播放源
                                     </span>
                                   </div>
                                 </div>
                               )}
 
-                              {/* 小箭头 */}
-                              <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90'></div>
+                              {/* 小箭头：放在内容盒外侧，避免被裁切 */}
+                              <div className='absolute top-full right-2 h-0 w-0 border-l-[4px] border-r-[4px] border-t-[4px] border-transparent border-t-gray-800/95 sm:right-3 sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px]'></div>
                             </div>
                           </div>
                         );
@@ -1778,6 +1994,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                                     actualSource === 'emby' ||
                                     actualSource?.startsWith('emby_')
                                   ? 'border-yellow-500'
+                                  : isTVBoxBridgeSource(actualSource)
+                                  ? 'border-cyan-500'
                                   : 'border-white/60'
                               }`}
                               style={
@@ -1868,6 +2086,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 </div>
               </>
             )}
+            {posterCaption && (
+              <div className='pointer-events-none absolute inset-x-0 bottom-0 rounded-b-lg bg-gradient-to-t from-black/90 to-transparent px-2 pb-1.5 pt-4 text-center text-xs font-medium text-white'>
+                {posterCaption}
+              </div>
+            )}
           </div>
 
           {/* 竖向模式：进度条和标题在海报下方 */}
@@ -1950,7 +2173,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   </span>
                   {/* 自定义 tooltip */}
                   <div
-                    className='absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md bg-gray-800 px-3 py-1 text-center text-xs text-white shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-normal break-words pointer-events-none'
+                    className='absolute bottom-full left-1/2 z-[70] mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md bg-gray-800 px-3 py-1 text-center text-xs text-white shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-normal break-words pointer-events-none'
                     style={
                       {
                         WebkitUserSelect: 'none',
@@ -2061,6 +2284,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             isBangumi={isBangumi}
             tmdbId={tmdb_id}
             type={actualSearchType as 'movie' | 'tv'}
+            year={actualYear}
             seasonNumber={seasonNumber}
             currentEpisode={currentEpisode}
             cmsData={cmsData}
@@ -2068,6 +2292,25 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             source={source}
           />
         )}
+
+        {/* 添加追番订阅（管理员） */}
+        <AnimeSubscribeModal
+          isOpen={showAnimeSubscribe}
+          onClose={() => setShowAnimeSubscribe(false)}
+          initialTitle={actualTitle}
+          initialLastEpisode={
+            from === 'playrecord' && currentEpisode ? currentEpisode : 0
+          }
+          onSuccess={() => {
+            setAnimeSubscribeToast('已添加追番订阅');
+            window.setTimeout(() => setAnimeSubscribeToast(''), 2500);
+          }}
+        />
+        {animeSubscribeToast ? (
+          <div className='fixed bottom-24 left-1/2 z-[10001] -translate-x-1/2 rounded-full bg-green-600 px-4 py-2 text-sm text-white shadow-lg'>
+            {animeSubscribeToast}
+          </div>
+        ) : null}
 
         {/* 图片查看器 */}
         {showImageViewer && (
