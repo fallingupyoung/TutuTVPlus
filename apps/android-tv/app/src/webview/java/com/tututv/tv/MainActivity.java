@@ -1,4 +1,4 @@
-package com.moontvplus.tv;
+package com.tututv.tv;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -59,7 +59,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.requestFocus();
-        webView.addJavascriptInterface(new LocalRemoteBridge(), "MoonTVLocalRemote");
+        webView.addJavascriptInterface(new LocalRemoteBridge(), "TutuTVLocalRemote");
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -80,7 +80,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
-        settings.setUserAgentString(settings.getUserAgentString() + " MoonTVPlusAndroidTV WebView");
+        settings.setUserAgentString(settings.getUserAgentString() + " TutuTVAndroidTV WebView");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -153,8 +153,8 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
         String url = localRemoteServer.getRemoteUrl();
         if (url == null) return;
         String safeUrl = url.replace("\\", "\\\\").replace("'", "\\'");
-        String script = "window.__MOONTV_LOCAL_REMOTE_URL='" + safeUrl + "';" +
-                "window.dispatchEvent(new CustomEvent('moontv:local-remote-info',{detail:{url:'" + safeUrl + "'}}));";
+        String script = "window.__TUTUTV_LOCAL_REMOTE_URL='" + safeUrl + "';" +
+                "window.dispatchEvent(new CustomEvent('tututv:local-remote-info',{detail:{url:'" + safeUrl + "'}}));";
         webView.evaluateJavascript(script, null);
     }
 
@@ -186,7 +186,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
         if (webView == null || key == null) return;
         String safeKey = key.replace("\\", "\\\\").replace("'", "\\'");
         String safeDigit = digit == null ? "" : digit.replace("\\", "\\\\").replace("'", "\\'");
-        String script = "window.dispatchEvent(new CustomEvent('moontv:local-remote-key',{detail:{key:'"
+        String script = "window.dispatchEvent(new CustomEvent('tututv:local-remote-key',{detail:{key:'"
                 + safeKey + "',repeat:" + (repeat ? "true" : "false") + ",digit:'" + safeDigit + "'}}));";
         webView.evaluateJavascript(script, null);
     }
@@ -202,7 +202,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
             if (webView == null) return;
             String safeMode = mode == null ? "replace" : mode.replace("\\", "\\\\").replace("'", "\\'");
             String safeText = text == null ? "" : text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "");
-            String script = "window.dispatchEvent(new CustomEvent('moontv:local-remote-text',{detail:{mode:'" + safeMode + "',text:'" + safeText + "'}}));";
+            String script = "window.dispatchEvent(new CustomEvent('tututv:local-remote-text',{detail:{mode:'" + safeMode + "',text:'" + safeText + "'}}));";
             webView.evaluateJavascript(script, null);
         });
     }

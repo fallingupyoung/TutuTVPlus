@@ -1,4 +1,4 @@
-/* MoonTVPlus Web Push handlers */
+/* TutuTV Web Push handlers */
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -15,10 +15,10 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json();
   } catch (error) {
-    payload = { title: 'MoonTVPlus', body: event.data.text() };
+    payload = { title: 'TutuTV', body: event.data.text() };
   }
 
-  const title = payload.title || 'MoonTVPlus';
+  const title = payload.title || 'TutuTV';
   const options = {
     body: payload.body || payload.message || '',
     icon: '/icons/icon-192x192.png',
@@ -58,13 +58,13 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 /* IndexedDB video cache virtual files
- * Route: /__moontv_idb_video__/<encoded-cache-key>/playlist.m3u8
- *        /__moontv_idb_video__/<encoded-cache-key>/segment_00000.ts
- *        /__moontv_idb_video__/<encoded-cache-key>/key.key
+ * Route: /__tututv_idb_video__/<encoded-cache-key>/playlist.m3u8
+ *        /__tututv_idb_video__/<encoded-cache-key>/segment_00000.ts
+ *        /__tututv_idb_video__/<encoded-cache-key>/key.key
  */
-const IDB_VIDEO_DB_NAME = 'MoonTVPlusVideoCache';
+const IDB_VIDEO_DB_NAME = 'TutuTVVideoCache';
 const IDB_VIDEO_DB_VERSION = 1;
-const IDB_VIDEO_ROUTE_PREFIX = '/__moontv_idb_video__';
+const IDB_VIDEO_ROUTE_PREFIX = '/__tututv_idb_video__';
 const IDB_VIDEO_MANIFESTS_STORE = 'manifests';
 const IDB_VIDEO_SEGMENTS_STORE = 'segments';
 const IDB_VIDEO_ASSETS_STORE = 'assets';

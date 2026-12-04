@@ -123,7 +123,7 @@ export function DownloadManagementPanel({
         if (task.downloadMode === 'filesystem') {
           try {
             // 从 IndexedDB 读取目录句柄
-            const dbName = 'MoonTVPlus';
+            const dbName = 'TutuTV';
             const storeName = 'dirHandles';
 
             const dirHandle = await new Promise<
@@ -282,7 +282,7 @@ export function DownloadManagementPanel({
   const getStoredDownloadDirHandle = async (): Promise<
     FileSystemDirectoryHandle | undefined
   > => {
-    const dbName = 'MoonTVPlus';
+    const dbName = 'TutuTV';
     const storeName = 'dirHandles';
 
     return new Promise<FileSystemDirectoryHandle | undefined>((resolve) => {

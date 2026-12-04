@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         {
           urls: [
             {
-              name: config.SiteConfig?.SiteName || 'MoonTVPlus',
+              name: config.SiteConfig?.SiteName || 'TutuTV',
               url: `${baseUrl}/api/tvbox/subscribe?${originalParams}`,
             },
             {

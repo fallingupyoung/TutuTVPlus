@@ -31,7 +31,7 @@ const optimizedPackageImports = [
 const createNextConfig = (phase) => {
   const isDevelopment = phase === PHASE_DEVELOPMENT_SERVER || process.env.NODE_ENV === 'development';
   // 按服务器内存通过环境变量启用。
-  const lowMemory = isDevelopment && !isEdgeBuild && process.env.MOONTV_LOW_MEMORY === '1';
+  const lowMemory = isDevelopment && !isEdgeBuild && process.env.TUTUTV_LOW_MEMORY === '1';
 
   const nextConfig = {
   // Cloudflare Pages 不支持 standalone，使用默认输出
@@ -113,7 +113,7 @@ const createNextConfig = (phase) => {
           plugin.maxGenerations = 1;
         }
       }
-      if (process.env.MOONTV_DEV_SOURCEMAPS !== '1') {
+      if (process.env.TUTUTV_DEV_SOURCEMAPS !== '1') {
         config.plugins.push(new LowMemoryDevSourceMapsPlugin());
       }
     }

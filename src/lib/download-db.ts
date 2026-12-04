@@ -54,7 +54,7 @@ export interface CompletedTask {
   downloadMode: 'browser' | 'filesystem' | 'indexeddb';
 }
 
-const DB_NAME = 'MoonTVPlus';
+const DB_NAME = 'TutuTV';
 const DB_VERSION = 2;
 const ACTIVE_TASKS_STORE = 'activeTasks';
 const COMPLETED_TASKS_STORE = 'completedTasks';

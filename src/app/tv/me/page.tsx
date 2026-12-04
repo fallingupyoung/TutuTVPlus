@@ -20,16 +20,16 @@ import {
 
 import TVLayout from '@/components/tv/TVLayout';
 
-const LOCAL_REMOTE_URL_KEY = 'moontv_local_remote_url';
+const LOCAL_REMOTE_URL_KEY = 'tututv_local_remote_url';
 
-type MoonTVLocalRemoteBridge = {
+type TutuTVLocalRemoteBridge = {
   getRemoteUrl?: () => string;
 };
 
 declare global {
   interface Window {
-    MoonTVLocalRemote?: MoonTVLocalRemoteBridge;
-    __MOONTV_LOCAL_REMOTE_URL?: string;
+    TutuTVLocalRemote?: TutuTVLocalRemoteBridge;
+    __TUTUTV_LOCAL_REMOTE_URL?: string;
   }
 }
 
@@ -90,10 +90,10 @@ export default function TVMePage() {
 
   useEffect(() => {
     const readLocalRemoteUrl = () => {
-      const bridgeUrl = window.MoonTVLocalRemote?.getRemoteUrl?.() || '';
+      const bridgeUrl = window.TutuTVLocalRemote?.getRemoteUrl?.() || '';
       setLocalRemoteUrl(
         bridgeUrl ||
-          window.__MOONTV_LOCAL_REMOTE_URL ||
+          window.__TUTUTV_LOCAL_REMOTE_URL ||
           localStorage.getItem(LOCAL_REMOTE_URL_KEY) ||
           ''
       );
@@ -105,11 +105,11 @@ export default function TVMePage() {
     };
 
     readLocalRemoteUrl();
-    window.addEventListener('moontv:local-remote-info', onLocalRemoteInfo);
+    window.addEventListener('tututv:local-remote-info', onLocalRemoteInfo);
     const timer = window.setInterval(readLocalRemoteUrl, 1500);
 
     return () => {
-      window.removeEventListener('moontv:local-remote-info', onLocalRemoteInfo);
+      window.removeEventListener('tututv:local-remote-info', onLocalRemoteInfo);
       window.clearInterval(timer);
     };
   }, []);

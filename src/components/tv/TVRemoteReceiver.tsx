@@ -13,8 +13,8 @@ import type {
   TVRemoteTextCommand,
 } from '@/lib/tv-remote-types';
 
-const DEVICE_ID_KEY = 'moontv_tv_remote_device_id';
-const LOCAL_REMOTE_URL_KEY = 'moontv_local_remote_url';
+const DEVICE_ID_KEY = 'tututv_tv_remote_device_id';
+const LOCAL_REMOTE_URL_KEY = 'tututv_local_remote_url';
 
 type TVRemoteReceiverSingleton = {
   socket: Socket | null;
@@ -59,8 +59,8 @@ export default function TVRemoteReceiver() {
         const url = decodeURIComponent(match[1]);
         if (url.startsWith('http://') || url.startsWith('https://')) {
           localStorage.setItem(LOCAL_REMOTE_URL_KEY, url);
-          window.__MOONTV_LOCAL_REMOTE_URL = url;
-          window.dispatchEvent(new CustomEvent('moontv:local-remote-info', {
+          window.__TUTUTV_LOCAL_REMOTE_URL = url;
+          window.dispatchEvent(new CustomEvent('tututv:local-remote-info', {
             detail: { url },
           }));
         }
@@ -83,15 +83,15 @@ export default function TVRemoteReceiver() {
 
     syncLocalRemoteUrl();
     window.addEventListener('hashchange', syncLocalRemoteUrl);
-    window.addEventListener('moontv:local-remote-key', onLocalRemoteKey);
-    window.addEventListener('moontv:local-remote-text', onLocalRemoteText);
+    window.addEventListener('tututv:local-remote-key', onLocalRemoteKey);
+    window.addEventListener('tututv:local-remote-text', onLocalRemoteText);
 
     const auth = getAuthInfoFromBrowserCookie();
     if (!auth?.username) {
       return () => {
         window.removeEventListener('hashchange', syncLocalRemoteUrl);
-        window.removeEventListener('moontv:local-remote-key', onLocalRemoteKey);
-        window.removeEventListener('moontv:local-remote-text', onLocalRemoteText);
+        window.removeEventListener('tututv:local-remote-key', onLocalRemoteKey);
+        window.removeEventListener('tututv:local-remote-text', onLocalRemoteText);
       };
     }
 
@@ -160,8 +160,8 @@ export default function TVRemoteReceiver() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('focus', updateState);
       window.removeEventListener('hashchange', syncLocalRemoteUrl);
-      window.removeEventListener('moontv:local-remote-key', onLocalRemoteKey);
-      window.removeEventListener('moontv:local-remote-text', onLocalRemoteText);
+      window.removeEventListener('tututv:local-remote-key', onLocalRemoteKey);
+      window.removeEventListener('tututv:local-remote-text', onLocalRemoteText);
       socket.off('connect', register);
       socket.off('tv-remote:key');
       socket.off('tv-remote:text');

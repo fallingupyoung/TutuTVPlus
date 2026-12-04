@@ -11,7 +11,7 @@ function hashPassword(password) {
 }
 
 function getSqliteDbPath() {
-  return process.env.SQLITE_DB_PATH || path.join(process.cwd(), '.data', 'moontv.db');
+  return process.env.SQLITE_DB_PATH || path.join(process.cwd(), '.data', 'tututv.db');
 }
 
 function ensureDataDir(dbPath) {

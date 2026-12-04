@@ -1,10 +1,10 @@
-# MoonTVPlus
+# TutuTV
 
 <div align="center">
-  <img src="public/logo.png" alt="MoonTVPlus Logo" width="120">
+  <img src="public/logo.png" alt="TutuTV Logo" width="120">
 </div>
 
-> 🎬 **MoonTVPlus** 是基于 [MoonTV v100](https://github.com/MoonTechLab/LunaTV) 二次开发的增强版影视聚合播放器。它在原版基础上新增了外部播放器支持、视频超分、弹幕系统、评论抓取等实用功能，提供更强大的观影体验。
+> 🎬 **TutuTV** 是影视聚合播放器，支持外部播放器、视频超分、弹幕系统、评论抓取等功能。
 
 <div align="center">
 
@@ -94,9 +94,9 @@
 
 本项目**支持 Docker、Vercel、Netlify、Cloudflare Workers 和 EdgeOne Pages 平台** 部署。
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/mtvpls/MoonTVPlus)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/fallingupyoung/TutuTVPlus)
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/mtvpls/MoonTVPlus)
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/fallingupyoung/TutuTVPlus)
 
 **一键部署到 Zeabur**
 
@@ -104,7 +104,7 @@
 
 **一键部署到 Render**
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/mtvpls/MoonTVPlus)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/fallingupyoung/TutuTVPlus)
 
 
 
@@ -265,7 +265,7 @@ EdgeOne Pages/Makers 支持通过 API Token 在 GitHub Actions 中自动构建�
 - 进入仓库的 Actions 页面
 - 选择 "Deploy to EdgeOne" workflow
 - 点击 "Run workflow"
-- `project_name` 默认为 `moontvplus`
+- `project_name` 默认为 `tututv`
 - `area` 默认为 `overseas`，即全球可用区（不含中国大陆）；如需全球可用区可选择 `global`
 - `sync_environment` 默认开启，会在部署后同步环境变量并再次部署以确保新建项目也能读取环境变量
 
@@ -278,9 +278,9 @@ EdgeOne Pages/Makers 支持通过 API Token 在 GitHub Actions 中自动构建�
 
 ```yml
 services:
-  moontv-core:
-    image: ghcr.io/mtvpls/moontvplus:latest
-    container_name: moontv-core
+  tututv-core:
+    image: ghcr.io/fallingupyoung/tututvplus:latest
+    container_name: tututv-core
     restart: on-failure
     ports:
       - '3000:3000'
@@ -288,21 +288,21 @@ services:
       - USERNAME=admin
       - PASSWORD=admin_password
       - NEXT_PUBLIC_STORAGE_TYPE=kvrocks
-      - KVROCKS_URL=redis://moontv-kvrocks:6666
+      - KVROCKS_URL=redis://tututv-kvrocks:6666
     networks:
-      - moontv-network
+      - tututv-network
     depends_on:
-      - moontv-kvrocks
-  moontv-kvrocks:
+      - tututv-kvrocks
+  tututv-kvrocks:
     image: apache/kvrocks
-    container_name: moontv-kvrocks
+    container_name: tututv-kvrocks
     restart: unless-stopped
     volumes:
       - kvrocks-data:/var/lib/kvrocks/db
     networks:
-      - moontv-network
+      - tututv-network
 networks:
-  moontv-network:
+  tututv-network:
     driver: bridge
 volumes:
   kvrocks-data:
@@ -313,9 +313,9 @@ volumes:
 
 ```yml
 services:
-  moontv-core:
-    image: ghcr.io/mtvpls/moontvplus:latest
-    container_name: moontv-core
+  tututv-core:
+    image: ghcr.io/fallingupyoung/tututvplus:latest
+    container_name: tututv-core
     restart: on-failure
     ports:
       - '3000:3000'
@@ -323,7 +323,7 @@ services:
       - USERNAME=admin
       - PASSWORD=admin_password
       - NEXT_PUBLIC_STORAGE_TYPE=d1
-      - SQLITE_DB_PATH=/app/.data/moontv.db
+      - SQLITE_DB_PATH=/app/.data/tututv.db
     volumes:
       - ./data:/app/.data
 ```
@@ -333,9 +333,9 @@ services:
 
 ```yml
 services:
-  moontv-core:
-    image: ghcr.io/mtvpls/moontvplus:latest
-    container_name: moontv-core
+  tututv-core:
+    image: ghcr.io/fallingupyoung/tututvplus:latest
+    container_name: tututv-core
     restart: on-failure
     ports:
       - '3000:3000'
@@ -343,22 +343,22 @@ services:
       - USERNAME=admin
       - PASSWORD=admin_password
       - NEXT_PUBLIC_STORAGE_TYPE=redis
-      - REDIS_URL=redis://moontv-redis:6379
+      - REDIS_URL=redis://tututv-redis:6379
     networks:
-      - moontv-network
+      - tututv-network
     depends_on:
-      - moontv-redis
-  moontv-redis:
+      - tututv-redis
+  tututv-redis:
     image: redis:alpine
-    container_name: moontv-redis
+    container_name: tututv-redis
     restart: unless-stopped
     networks:
-      - moontv-network
+      - tututv-network
     # 请开启持久化，否则升级/重启后数据丢失
     volumes:
       - ./data:/data
 networks:
-  moontv-network:
+  tututv-network:
     driver: bridge
 ```
 
@@ -370,9 +370,9 @@ networks:
 
 ```yml
 services:
-  moontv-core:
-    image: ghcr.io/mtvpls/moontvplus:latest
-    container_name: moontv-core
+  tututv-core:
+    image: ghcr.io/fallingupyoung/tututvplus:latest
+    container_name: tututv-core
     restart: on-failure
     ports:
       - '3000:3000'
@@ -386,15 +386,15 @@ services:
 
 #### Lite 镜像说明
 
-`ghcr.io/mtvpls/moontvplus-lite:latest` 为更小的镜像，但不支持启动内置观影室服务，也不支持 SQLite（`NEXT_PUBLIC_STORAGE_TYPE=d1`）自动初始化方案。
+`ghcr.io/fallingupyoung/tututvplus-lite:latest` 为更小的镜像，但不支持启动内置观影室服务，也不支持 SQLite（`NEXT_PUBLIC_STORAGE_TYPE=d1`）自动初始化方案。
 
 示例：
 
 ```yml
 services:
-  moontv-core:
-    image: ghcr.io/mtvpls/moontvplus-lite:latest
-    container_name: moontv-core
+  tututv-core:
+    image: ghcr.io/fallingupyoung/tututvplus-lite:latest
+    container_name: tututv-core
     restart: on-failure
     ports:
       - '3000:3000'
@@ -402,21 +402,21 @@ services:
       - USERNAME=admin
       - PASSWORD=admin_password
       - NEXT_PUBLIC_STORAGE_TYPE=kvrocks
-      - KVROCKS_URL=redis://moontv-kvrocks:6666
+      - KVROCKS_URL=redis://tututv-kvrocks:6666
     networks:
-      - moontv-network
+      - tututv-network
     depends_on:
-      - moontv-kvrocks
-  moontv-kvrocks:
+      - tututv-kvrocks
+  tututv-kvrocks:
     image: apache/kvrocks
-    container_name: moontv-kvrocks
+    container_name: tututv-kvrocks
     restart: unless-stopped
     volumes:
       - kvrocks-data:/var/lib/kvrocks/db
     networks:
-      - moontv-network
+      - tututv-network
 networks:
-  moontv-network:
+  tututv-network:
     driver: bridge
 volumes:
   kvrocks-data:
@@ -470,7 +470,7 @@ custom_category 支持的自定义分类已知如下：
 
 也可输入如 "哈利波特" 效果等同于豆瓣搜索
 
-MoonTV 支持标准的苹果 CMS V10 API 格式。
+TutuTV 支持标准的苹果 CMS V10 API 格式。
 
 ## 自动更新
 
@@ -488,7 +488,7 @@ dockge/komodo 等 docker compose UI 也有自动更新功能
 | CRON_WAIT_FOR_COMPLETION                 | 定时任务接口是否等待任务完全结束后再返回响应（true 时返回 200，false 时立即返回 202）。部署在 serverless 平台（如 Vercel）时建议设置为 true，否则响应返回后异步执行可能会被平台杀后台导致任务中断 | true/false                  | false                                                        |
 | CRON_USER_BATCH_SIZE                     | 定时任务用户批处理大小（控制并发处理的用户数量，影响播放记录和收藏更新任务的并发性能） | 正整数                      | 3                                                            |
 | SITE_BASE                                | 站点 url                                                     | 形如 https://example.com    | 空                                                           |
-| NEXT_PUBLIC_SITE_NAME                    | 站点名称                                                     | 任意字符串                  | MoonTV                                                       |
+| NEXT_PUBLIC_SITE_NAME                    | 站点名称                                                     | 任意字符串                  | TutuTV                                                       |
 | ANNOUNCEMENT                             | 站点公告                                                     | 任意字符串                  | 本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。 |
 | ANNOUNCEMENT_DISPLAY_MODE                | 公告显示模式                                                 | once、every                 | once                                                        |
 | NEXT_PUBLIC_STORAGE_TYPE                 | 播放记录/收藏的存储方式                                      | redis、kvrocks、upstash、d1、turso、postgres | 无默认，必填字段                                             |
@@ -597,7 +597,7 @@ NEXT_PUBLIC_VOICE_CHAT_STRATEGY 选项解释：
 
 1. 按照 [watch-room-server](https://github.com/tgs9915/watch-room-server) 的文档部署外部服务器
 
-2. 在 MoonTVPlus 中设置以下环境变量：
+2. 在 TutuTV 中设置以下环境变量：
 
    ```env
    WATCH_ROOM_ENABLED=true
@@ -685,12 +685,11 @@ NEXT_PUBLIC_VOICE_CHAT_STRATEGY 选项解释：
 
 ## License
 
-[MIT](LICENSE) © 2025 MoonTV & Contributors
+[MIT](LICENSE) © 2025 TutuTV
 
 ## 致谢
 
 - [ts-nextjs-tailwind-starter](https://github.com/theodorusclarence/ts-nextjs-tailwind-starter) — 项目最初基于该脚手架。
-- [MoonTV](https://github.com/MoonTechLab/LunaTV)— 由此启发，再次站在巨人的肩膀上。
 - [LibreTV](https://github.com/LibreSpark/LibreTV) — 由此启发，站在巨人的肩膀上。
 - [ArtPlayer](https://github.com/zhw2590582/ArtPlayer) — 提供强大的网页视频播放器。
 - [HLS.js](https://github.com/video-dev/hls.js) — 实现 HLS 流媒体在浏览器中的播放支持。
@@ -700,4 +699,4 @@ NEXT_PUBLIC_VOICE_CHAT_STRATEGY 选项解释：
 
 ## Star History
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=mtvpls/moontvplus&type=Date)](https://star-history.dera.page/#mtvpls/moontvplus&Date)
+[![Star History Chart](https://star-history.dera.page/svg?repos=fallingupyoung/TutuTVPlus&type=Date)](https://star-history.dera.page/#fallingupyoung/TutuTVPlus&Date)

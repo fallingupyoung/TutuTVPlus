@@ -1,4 +1,4 @@
-package com.moontvplus.tv;
+package com.tututv.tv;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -103,7 +103,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
 
     private void dispatchLocalRemoteKey(String key, boolean repeat, String digit) {
         if (session == null || key == null) return;
-        String script = "javascript:window.dispatchEvent(new CustomEvent('moontv:local-remote-key',{detail:{key:"
+        String script = "javascript:window.dispatchEvent(new CustomEvent('tututv:local-remote-key',{detail:{key:"
                 + JSONObject.quote(key)
                 + ",repeat:" + (repeat ? "true" : "false")
                 + ",digit:" + JSONObject.quote(digit == null ? "" : digit)
@@ -113,7 +113,7 @@ public class MainActivity extends Activity implements RemoteCommandHandler {
 
     private void dispatchLocalRemoteText(String mode, String text) {
         if (session == null) return;
-        String script = "javascript:window.dispatchEvent(new CustomEvent('moontv:local-remote-text',{detail:{mode:"
+        String script = "javascript:window.dispatchEvent(new CustomEvent('tututv:local-remote-text',{detail:{mode:"
                 + JSONObject.quote(mode == null ? "replace" : mode)
                 + ",text:" + JSONObject.quote(text == null ? "" : text)
                 + "}}));void(0)";
